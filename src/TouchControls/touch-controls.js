@@ -88,10 +88,13 @@ export class TouchControls extends SvgPlus {
     }
 
     connect(element) {
-        if (this.element !== null) {
+        if (this.element) {
             this.disconnect();
         }
 
+        // An aborted AbortController can't be reused (listeners given an
+        // already-aborted signal are silently never added), so make a fresh one.
+        this.#listeners = new AbortController();
         this.element = element;
         element.style.touchAction = "none";
 
@@ -157,6 +160,7 @@ export class TouchControls extends SvgPlus {
     }
 
     #onMove(event) {
+    
         const start = this.#touchStarts.get(event.pointerId);
         if (start && !start.moved
             && Math.hypot(event.clientX - start.x, event.clientY - start.y) >= this.tapDistance) {
