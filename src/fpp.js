@@ -70,6 +70,17 @@ class FirstPersonPlayer {
     /** The obstacle currently being stood on, or null. */
     floorObject = null;
 
+    /**
+     * Set this every frame to whether the player is touching a ladder. While
+     * it's true gravity is off and forward / back input moves the player
+     * up / down (along their up axis).
+     */
+    onLadder = false;
+    /** Climbing speed in metres / second. */
+    climbSpeed = 3;
+    /** After jumping off a ladder, ladders are ignored for this long (s). */
+    ladderJumpCooldown = 0.3;
+
     bobFrequency = 0.023;
     /** Head bob amount in the player's local (yawed) space. */
     bobAmount = new Vector3(0, 0.03, 0.03);
@@ -103,6 +114,7 @@ class FirstPersonPlayer {
     #floorMesh = null;
     #timeSinceFloor = Infinity;
     #timeSinceJumpPressed = Infinity;
+    #timeSinceLadderJump = Infinity;
 
     /**
      * @param {CollisionWorld} [world] Scene geometry to collide with. Without
@@ -249,6 +261,22 @@ class FirstPersonPlayer {
         return matrix;
     }
 
+    /** True while on a ladder and not just jumped off it. */
+    get climbing() {
+        return this.onLadder && this.#timeSinceLadderJump > this.ladderJumpCooldown;
+    }
+
+    /**
+     * Writes the ends of the collision capsule's axis (world space) into
+     * `start` (bottom) and `end` (top). Pair with `radius`.
+     */
+    getCapsuleAxis(start = new Vector3(), end = new Vector3()) {
+        const r = this.radius;
+        start.copy(this.#position).addScaledVector(this.#up, r);
+        end.copy(this.#position).addScaledVector(this.#up, Math.max(this.bodyHeight - r, r));
+        return [start, end];
+    }
+
     get centerPosition() {
         return this.position
             .addScaledVector(this.#up, this.height * 0.4)
@@ -377,19 +405,29 @@ class FirstPersonPlayer {
 
         // --- Jumping (with coyote time and input buffering) ---
         this.#timeSinceJumpPressed += dt;
+        this.#timeSinceLadderJump += dt;
         this.#timeSinceFloor = this.#onFloor ? 0 : this.#timeSinceFloor + dt;
-        if (this.#timeSinceJumpPressed <= this.jumpBufferTime && this.#timeSinceFloor <= this.coyoteTime) {
+        const climbing = this.climbing;
+        if (this.#timeSinceJumpPressed <= this.jumpBufferTime && (climbing || this.#timeSinceFloor <= this.coyoteTime)) {
             // Set the upward speed to exactly jumpSpeed.
             v.addScaledVector(up, this.jumpSpeed - v.dot(up));
             this.#onFloor = false;
             this.#timeSinceFloor = Infinity;
             this.#timeSinceJumpPressed = Infinity;
+            // Let go of the ladder so the jump isn't cancelled by climbing.
+            if (climbing) this.#timeSinceLadderJump = 0;
         }
 
-        // --- Gravity ---
-        const vertical = v.dot(up);
-        const newVertical = Math.max(vertical - this.gravity * dt, -this.maxFallSpeed);
-        v.addScaledVector(up, newVertical - vertical);
+        if (this.climbing) {
+            // --- Climbing: forward input (W / up, movement.y < 0) goes up ---
+            const climbInput = MathUtils.clamp(-this.#movement.y, -1, 1);
+            v.addScaledVector(up, climbInput * this.climbSpeed - v.dot(up));
+        } else {
+            // --- Gravity ---
+            const vertical = v.dot(up);
+            const newVertical = Math.max(vertical - this.gravity * dt, -this.maxFallSpeed);
+            v.addScaledVector(up, newVertical - vertical);
+        }
 
         // --- Integrate ---
         // Remember where the body's centre was before moving, so collisions
