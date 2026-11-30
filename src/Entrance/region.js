@@ -171,10 +171,11 @@ class CubeRegions extends Asset {
 
 
     clickKeyboard(x, y, cam) {
-        this.keypad.raycast(x, y, cam);
+        const res = this.keypad.raycast(x, y, cam);
         if (this.keypad.value === "0445") {
             this.doorAnimation?.start();
         }
+        return res;
     }
 
 

@@ -6,6 +6,8 @@ import { TouchControls } from "../TouchControls/touch-controls";
 import { FirstPersonPlayer } from "../fpp";
 import { CollisionWorld } from "../collision-world";
 import { FullscreenManager } from "../FullScreenManager/manager";
+import { SoundSprites } from "../sound-sprites.js";
+
 
 class FirstPersonControls extends THREE.Controls {
     #listeners = new AbortController();
@@ -189,7 +191,10 @@ class EntranceScene extends BasicScene {
         this.onclick = (e) => {
             console.log("Clicking")
             let bbox = this.getBoundingClientRect();
-            this.regions.clickKeyboard(bbox.x + bbox.width/2, bbox.y + bbox.height/2, this.camera)
+            const [i, k] = this.regions.clickKeyboard(bbox.x + bbox.width/2, bbox.y + bbox.height/2, this.camera);
+            if (i && k) {
+                this.sounds.play("keypress");
+            }
         }
 
         const crossHair = new Image();
@@ -199,8 +204,10 @@ class EntranceScene extends BasicScene {
     }
 
 
+    get sounds() {return this.constructor.sounds}
     static async load() {
         await CubeRegions.load();
+        this.sounds = await SoundSprites.load(import.meta.resolve("../../assets/SFX/sound-sprites.smp3"));
     }
 }
 
