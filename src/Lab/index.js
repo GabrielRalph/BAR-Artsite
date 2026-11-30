@@ -35,6 +35,10 @@ class LabGameScene extends BasicScene {
  
     constructor() {
         super();
+        this.player.position = new THREE.Vector3(5.585,0,0.18);
+        this.player.yaw = -4.668;
+        this.player.pitch = 0.05;
+
         this.keyboard = new Keyboard();
         this.keyboard.onKeyDown(" ", () => this.player.jump());
         this.keyboard.onKeyDown("e", () => this.interact());
@@ -53,6 +57,13 @@ class LabGameScene extends BasicScene {
         this.appendChild(this.crossHair);
 
         this.appendChild(this.touch);
+
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.0;
+
+        window.logPlayer =() => {
+            console.log(this.player.position, this.player.yaw, this.player.pitch)
+        }
     }
 
     
@@ -501,9 +512,6 @@ class LabGameScene extends BasicScene {
         const door = this.labScene.getNodePath("RedMetalDoor/Door");
         if (carousel) this.world.add(carousel, { dynamic: true });
         if (door) this.world.add(door, { dynamic: true });
-
-        // Start clear of the carousel (which sits around the origin), facing it.
-        this.player.position = new THREE.Vector3(0, .3, 1.8);
     }
 
 
