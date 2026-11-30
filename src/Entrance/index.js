@@ -79,9 +79,12 @@ class EntranceScene extends BasicScene {
 
         this.world = new CollisionWorld();
         this.player = new FirstPersonPlayer(this.world)
+        this.player.position = new THREE.Vector3(6, 11, -5);
         this.playerControls = new FirstPersonControls(this.player, this);
+        this.camera.fov = 90;
         this.addUpdater(this.playerControls);
         this.addUpdater(this.updateGravityDirection.bind(this));
+        this.addUpdater(this.updateLadder.bind(this));
         this.addUpdater((dt) => {
             this.player.update(dt);
             this.player.transformCamera(this.camera)
@@ -97,6 +100,7 @@ class EntranceScene extends BasicScene {
             const [g, index] = this.regions.query(
                 this.player.centerPosition
             );
+            console.log(`Gravity region: ${g}, index: ${index}`);
             if (this.#lastGravityDirectionIndex !== index) {
                 this.#lastGravityDirectionIndex = index;
                 // Outside every region: keep whatever gravity we last had.
@@ -109,21 +113,62 @@ class EntranceScene extends BasicScene {
     }
 
 
-    buildLighting() {
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
-        this.scene.add(ambientLight);
+    updateLadder() {
+        if (this.regions) {
+            const [start, end] = this.player.getCapsuleAxis();
+            this.player.onLadder = this.regions.touchingLadder(start, end, this.player.radius) !== null;
+        }
+    }
 
-        const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
-        directionalLight.position.set(5, 10, 7.5);
-        this.scene.add(directionalLight);
+
+    buildLighting() {
+        // const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        // this.scene.add(ambientLight);
+
+
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        const textureLoader = new THREE.TextureLoader();
+        const tex = textureLoader.load(
+            import.meta.resolve("../../assets/Entrance/Cloud.jpg")
+        );
+        tex.encoding = THREE.sRGBEncoding;
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        this.scene.environment = tex;
+        this.scene.background = tex;
+
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        // const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+        // directionalLight.position.set(5, 10, 7.5);
+        // this.scene.add(directionalLight);
     }
 
 
     buildScene() {
         const regions = new CubeRegions();
         this.scene.add(regions);
-        regions.objects.map(this.world.add.bind(this.world))
+        regions.objects.forEach(obj => this.world.add(obj));
         this.regions = regions;
+        this.enableShadows();
+    }
+
+
+    /** Makes every mesh cast and receive shadows, and every light that can cast them do so. */
+    enableShadows() {
+        this.scene.traverse((obj) => {
+            if (obj.isMesh) {
+                obj.castShadow = true;
+                obj.receiveShadow = true;
+            } else if (obj.isLight && obj.shadow) {
+                // Ambient / hemisphere lights have no shadow and are skipped.
+                obj.castShadow = true;
+                obj.shadow.mapSize.set(2048, 2048);
+                obj.shadow.bias = -0.001;     // stops striped "shadow acne"
+                obj.shadow.normalBias = 0.02;
+                obj.shadow.radius = 1;
+            }
+        });
     }
 
     buildElement() {
