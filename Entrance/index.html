@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Borrowed Blue</title>
     <meta name = "robots" content="noindex, nofollow">
-    <link rel="icon" type="image/png" href="./assets/favicon.png">
-    <link rel="stylesheet" href="./assets/Fonts/fonts.css">
+    <link rel="icon" type="image/png" href="../assets/favicon.png">
+    <link rel="stylesheet" href="../assets/Fonts/fonts.css">
     <style>
         body {
             font-family: 'providence-sans';
@@ -61,7 +61,7 @@
 </body>
 
 <script type="module">
-    import { EntranceScene } from "./index.js";
+    import { EntranceScene } from "../src/Entrance/index.js";
     await EntranceScene.load();
     customElements.define('game-main', EntranceScene);
     document.body.toggleAttribute('loaded', true);

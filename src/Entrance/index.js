@@ -5,7 +5,7 @@ import { Keyboard } from "../keyboard";
 import { TouchControls } from "../TouchControls/touch-controls";
 import { FirstPersonPlayer } from "../fpp";
 import { CollisionWorld } from "../collision-world";
-
+import { FullscreenManager } from "../FullScreenManager/manager";
 
 class FirstPersonControls extends THREE.Controls {
     #listeners = new AbortController();
@@ -13,8 +13,8 @@ class FirstPersonControls extends THREE.Controls {
         super(player, element);
 
         this.touch = new TouchControls();
-        this.touch.onLook((dx, dy) => this.player.look(dx, dy));
-        this.touch.onJump(() => this.player.jump());
+        this.touch.onLook((dx, dy) => this.object.look(dx, dy));
+        this.touch.onJump(() => this.object.jump());
 
         this.keyboard = new Keyboard();
         this.keyboard.onKeyDown(" ", () => player.jump());
@@ -43,6 +43,7 @@ class FirstPersonControls extends THREE.Controls {
 
     disconnect() {
         this.#listeners.abort();
+        this.#listeners = new AbortController();
         this.touch.disconnect();
     }
 
@@ -70,7 +71,6 @@ class FirstPersonControls extends THREE.Controls {
     }
 }
 
-
 class EntranceScene extends BasicScene {
     #lastGravityDirectionIndex = null;
 
@@ -78,8 +78,19 @@ class EntranceScene extends BasicScene {
         super();
 
         this.world = new CollisionWorld();
-        this.player = new FirstPersonPlayer(this.world)
-        this.player.position = new THREE.Vector3(6, 11, -5);
+        this.player = new FirstPersonPlayer(this.world);
+
+        // [this.player.position, this.player.yaw, this.player.pitch] = [
+        //     new THREE.Vector3(-3.4, 21, 14.725),
+        //     2.724,
+        //     -0.068
+        // ];
+
+        FullscreenManager.initialise()
+        this.player.position = new THREE.Vector3(15, 28, -18.8);
+        this.player.yaw = 2.3;
+        this.player.pitch = .264;
+
         this.playerControls = new FirstPersonControls(this.player, this);
         this.camera.fov = 90;
         this.addUpdater(this.playerControls);
@@ -92,6 +103,10 @@ class EntranceScene extends BasicScene {
 
         this.buildLighting();
         this.buildScene();
+
+        window.logPlayerPos = () => {
+            console.log(this.player.position, this.player.yaw, this.player.pitch)
+        }
     }
 
 
@@ -100,7 +115,6 @@ class EntranceScene extends BasicScene {
             const [g, index] = this.regions.query(
                 this.player.centerPosition
             );
-            console.log(`Gravity region: ${g}, index: ${index}`);
             if (this.#lastGravityDirectionIndex !== index) {
                 this.#lastGravityDirectionIndex = index;
                 // Outside every region: keep whatever gravity we last had.
@@ -127,18 +141,18 @@ class EntranceScene extends BasicScene {
 
 
         this.renderer.shadowMap.enabled = true;
-        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.shadowMap.type = THREE.PCFShadowMap
 
         const textureLoader = new THREE.TextureLoader();
         const tex = textureLoader.load(
             import.meta.resolve("../../assets/Entrance/Cloud.jpg")
         );
-        tex.encoding = THREE.sRGBEncoding;
         tex.mapping = THREE.EquirectangularReflectionMapping;
         this.scene.environment = tex;
         this.scene.background = tex;
 
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 0.4;
         // const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
         // directionalLight.position.set(5, 10, 7.5);
         // this.scene.add(directionalLight);
@@ -150,30 +164,38 @@ class EntranceScene extends BasicScene {
         this.scene.add(regions);
         regions.objects.forEach(obj => this.world.add(obj));
         this.regions = regions;
-        this.enableShadows();
-    }
+        // Phones run out of GPU memory with huge shadow maps (the tab crashes with
+        // "A problem repeatedly occurred"), so keep them small there, and never
+        // exceed what the GPU supports.
+        const isMobile = matchMedia("(pointer: coarse)").matches;
+        const shadowMapSize = Math.min(
+            isMobile ? 2048 : 2**14,
+            this.renderer.capabilities.maxTextureSize
+        );
+        regions.setupLighting(false, shadowMapSize); // true = show shadow camera helpers
+        this.addUpdater(this.regions.updateKeyboardAndDoor.bind(this.regions))
 
-
-    /** Makes every mesh cast and receive shadows, and every light that can cast them do so. */
-    enableShadows() {
-        this.scene.traverse((obj) => {
-            if (obj.isMesh) {
-                obj.castShadow = true;
-                obj.receiveShadow = true;
-            } else if (obj.isLight && obj.shadow) {
-                // Ambient / hemisphere lights have no shadow and are skipped.
-                obj.castShadow = true;
-                obj.shadow.mapSize.set(2048, 2048);
-                obj.shadow.bias = -0.001;     // stops striped "shadow acne"
-                obj.shadow.normalBias = 0.02;
-                obj.shadow.radius = 1;
-            }
-        });
+        // Nothing that casts shadows moves, so render the shadow map once instead of
+        // every frame. If something starts moving (or the sun does), set
+        // `this.renderer.shadowMap.needsUpdate = true` whenever it changes.
+        this.renderer.shadowMap.autoUpdate = false;
+        this.renderer.shadowMap.needsUpdate = true;
     }
 
     buildElement() {
         console.log('Building element');
         this.playerControls.connect(this, true);
+
+        this.onclick = (e) => {
+            console.log("Clicking")
+            let bbox = this.getBoundingClientRect();
+            this.regions.clickKeyboard(bbox.x + bbox.width/2, bbox.y + bbox.height/2, this.camera)
+        }
+
+        const crossHair = new Image();
+        crossHair.src = import.meta.resolve("../../assets/cross-hair.svg");
+        crossHair.classList.add("cross-hair");
+        this.appendChild(crossHair);
     }
 
 

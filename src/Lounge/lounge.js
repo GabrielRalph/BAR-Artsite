@@ -56,7 +56,6 @@ class LoungeScene extends BasicScene {
     setupEnvironment() {
         const texture = this.constructor.environmentTexture;
         if (texture) {
-            texture.encoding = THREE.sRGBEncoding;
             texture.mapping = THREE.EquirectangularReflectionMapping;
             this.scene.environment = texture;
         }
