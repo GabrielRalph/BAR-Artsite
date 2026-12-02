@@ -196,11 +196,9 @@ export class TouchControls extends SvgPlus {
     #onUp(event) {
         const start = this.#touchStarts.get(event.pointerId);
         this.#touchStarts.delete(event.pointerId);
-        if (start && event.type === "pointerup" && !start.moved
-            && performance.now() - start.time < this.tapTime) {
-            for (const callback of this.#tapCallbacks) callback();
-        }
 
+        // Release the pointer before running any callbacks, so an error in one
+        // can't leave it marked as down (which would block looking/moving for good).
         if (event.pointerId === this.#movePointer) {
             this.#movePointer = null;
             this.move.x = 0;
@@ -208,6 +206,13 @@ export class TouchControls extends SvgPlus {
             this.joystick.style.display = "none";
         } else if (event.pointerId === this.#lookPointer) {
             this.#lookPointer = null;
+        }
+
+        if (start && event.type === "pointerup" && !start.moved
+            && performance.now() - start.time < this.tapTime) {
+            for (const callback of this.#tapCallbacks) {
+                try { callback(); } catch (e) { console.error(e); }
+            }
         }
     }
 

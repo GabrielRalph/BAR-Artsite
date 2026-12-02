@@ -99,6 +99,7 @@ class CubeRegions extends Asset {
                 }
             } else if (child.isMesh && child.material.name == "Ladder") {
                 this.ladders.push(child)
+                child.visible = false;
 
             } else if (name.endsWith("GravityRegion")) {
                 const dir = name.split("_")[0].toUpperCase();
@@ -174,6 +175,7 @@ class CubeRegions extends Asset {
         const res = this.keypad.raycast(x, y, cam);
         if (this.keypad.value === "0445") {
             this.doorAnimation?.start();
+            this.sounds?.play("door")
         }
         return res;
     }

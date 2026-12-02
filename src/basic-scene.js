@@ -109,6 +109,17 @@ export class BasicScene extends HTMLElement {
         this.#rendering = false;
     }
 
+    /**
+     * Stops the scene for good once it has been removed: ends the render
+     * loop and frees its WebGL context (browsers only allow a handful).
+     */
+    dispose() {
+        this.stopRenderingLoop();
+        this.resizeObserver.disconnect();
+        this.renderer.dispose();
+        this.renderer.forceContextLoss();
+    }
+
 
 
     getViewportSize() {

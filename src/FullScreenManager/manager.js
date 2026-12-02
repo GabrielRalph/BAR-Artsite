@@ -117,7 +117,10 @@ class FullscreenManager {
         }
     }
 
+    /** Creates the manager once (when it's needed); later calls return the same one. */
     static initialise(landscapeOnly = true) {
+        if (this.initialised) return this.instance;
+        this.initialised = true;
         const root = document.documentElement;
         const coarse = matchMedia("(pointer: coarse)").matches;
         const hasFullscreenApi = !!(root.requestFullscreen || root.webkitRequestFullscreen);
@@ -125,6 +128,7 @@ class FullscreenManager {
         if (coarse || !hasFullscreenApi) {
             manager = new this(root, landscapeOnly);
         }
+        this.instance = manager;
         return manager;
     }
 }

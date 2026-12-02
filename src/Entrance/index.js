@@ -7,6 +7,7 @@ import { FirstPersonPlayer } from "../fpp";
 import { CollisionWorld } from "../collision-world";
 import { FullscreenManager } from "../FullScreenManager/manager";
 import { SoundSprites } from "../sound-sprites.js";
+import { onPointerLook } from "../pointer-movement.js";
 
 
 class FirstPersonControls extends THREE.Controls {
@@ -31,11 +32,7 @@ class FirstPersonControls extends THREE.Controls {
             }, {signal: this.#listeners.signal});
         }
 
-        domElement.addEventListener('mousemove', (event) => {
-            // if (document.pointerLockElement === document.body) {
-                this.object.look(event.movementX, event.movementY);
-            // }
-        }, {signal: this.#listeners.signal});
+        onPointerLook(domElement, (dx, dy) => this.object.look(dx, dy), {signal: this.#listeners.signal});
     }
 
     disconnect() {
@@ -70,6 +67,7 @@ class FirstPersonControls extends THREE.Controls {
 
 class EntranceScene extends BasicScene {
     #lastGravityDirectionIndex = null;
+    #doorOpened = false;
 
     constructor() {
         super();
@@ -84,9 +82,9 @@ class EntranceScene extends BasicScene {
         // ];
 
         FullscreenManager.initialise()
-        this.player.position = new THREE.Vector3(15, 28, -18.8);
-        this.player.yaw = 2.3;
-        this.player.pitch = .264;
+        this.player.position = new THREE.Vector3(12.5, 23.25, -18.8);
+        this.player.yaw = -4.07;
+        this.player.pitch = -.42;
 
         this.playerControls = new FirstPersonControls(this.player, this);
         this.camera.fov = 90;
@@ -157,6 +155,7 @@ class EntranceScene extends BasicScene {
 
     buildScene() {
         const regions = new CubeRegions();
+        regions.sounds = this.sounds;
         this.scene.add(regions);
         regions.objects.forEach(obj => this.world.add(obj));
         this.regions = regions;
@@ -170,6 +169,16 @@ class EntranceScene extends BasicScene {
         );
         regions.setupLighting(false, shadowMapSize); // true = show shadow camera helpers
         this.addUpdater(this.regions.updateKeyboardAndDoor.bind(this.regions))
+
+        // GameMain listens for this to fade into the Lab once the door is open.
+        if (regions.doorAnimation) {
+            regions.doorAnimation.onEnded = () => {
+
+                if (this.#doorOpened) return;
+                this.#doorOpened = true;
+                this.dispatchEvent(new CustomEvent("dooropened", { bubbles: true }));
+            };
+        }
 
         // Nothing that casts shadows moves, so render the shadow map once instead of
         // every frame. If something starts moving (or the sun does), set
@@ -196,10 +205,19 @@ class EntranceScene extends BasicScene {
     }
 
 
+    dispose() {
+        this.playerControls.disconnect();
+        this.onclick = null;
+        super.dispose();
+    }
+
     get sounds() {return this.constructor.sounds}
-    static async load() {
-        await CubeRegions.load();
-        this.sounds = await SoundSprites.load(import.meta.resolve("../../assets/SFX/sound-sprites.smp3"));
+    /** Safe to call more than once; every call waits for the same load. */
+    static load() {
+        return this.loading ??= (async () => {
+            await CubeRegions.load();
+            this.sounds = await SoundSprites.load(import.meta.resolve("../../assets/SFX/sound-sprites.smp3"));
+        })();
     }
 }
 

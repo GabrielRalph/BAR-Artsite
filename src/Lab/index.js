@@ -16,10 +16,13 @@ import { PhysicsBody } from "../physics-body.js";
 import { SoundSprites } from "../sound-sprites.js";
 import { WaypointAnimation } from "../waypoint-animation.js";
 import { updateInfo } from "../Database/user.js";
+import { onPointerLook } from "../pointer-movement.js";
 
 
 
 class LabGameScene extends BasicScene {
+    /** Aborting this removes the document listeners added in build(). */
+    #listeners = new AbortController();
 
     lastT = null;
     selectedObject = null;
@@ -293,27 +296,36 @@ class LabGameScene extends BasicScene {
 
 
         let lastPointerType = "mouse";
+        const signal = this.#listeners.signal;
         document.addEventListener('pointerdown', (event) => {
             lastPointerType = event.pointerType;
-        });
+        }, { signal });
 
         document.body.addEventListener('click', () => {
-            if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-                document.documentElement.requestFullscreen().catch(() => {});
-            }
+            // if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+            //     document.documentElement.requestFullscreen().catch(() => {});
+            // }
             if (lastPointerType === "mouse") {
                 document.body.requestPointerLock();
             }
 
             // Taps already interact via TouchControls; don't do it twice.
             if (lastPointerType === "mouse") this.interact();
-        });
+        }, { signal });
 
-        document.addEventListener('mousemove', (event) => {
+        onPointerLook(document, (dx, dy) => {
             if (document.pointerLockElement === document.body) {
-                this.player.look(event.movementX, event.movementY);
+                this.player.look(dx, dy);
             }
-        });
+        }, { signal });
+    }
+
+    /** Removes the document listeners added in build() and stops rendering. */
+    dispose() {
+        this.#listeners.abort();
+        this.touch.disconnect?.();
+        if (document.pointerLockElement === document.body) document.exitPointerLock();
+        super.dispose();
     }
 
     playKeyInsertAnimation() {
