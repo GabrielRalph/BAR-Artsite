@@ -23,14 +23,9 @@ class FirstPersonControls extends THREE.Controls {
     }
 
     connect(domElement, requestPointerLock = true) {
-        console.log("connecting controls")
-
         domElement.appendChild(this.touch);
         this.touch.connect(domElement);
-        
-        console.log('Connecting controls');
         if (requestPointerLock) {
-            console.log('Requesting pointer lock on click');
             domElement.addEventListener('click', () => {
                 domElement.requestPointerLock();
             }, {signal: this.#listeners.signal});
@@ -121,7 +116,6 @@ class EntranceScene extends BasicScene {
                 this.#lastGravityDirectionIndex = index;
                 // Outside every region: keep whatever gravity we last had.
                 if (g) {
-                    console.log(`${g.x.toFixed(1)}, ${g.y.toFixed(1)}, ${g.z.toFixed(1)}`);
                     this.player.gravityDirection = g;
                 }
             }
@@ -154,7 +148,7 @@ class EntranceScene extends BasicScene {
         this.scene.background = tex;
 
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 0.4;
+        this.renderer.toneMappingExposure = 0.2;
         // const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
         // directionalLight.position.set(5, 10, 7.5);
         // this.scene.add(directionalLight);
@@ -171,7 +165,7 @@ class EntranceScene extends BasicScene {
         // exceed what the GPU supports.
         const isMobile = matchMedia("(pointer: coarse)").matches;
         const shadowMapSize = Math.min(
-            isMobile ? 2048 : 2**14,
+            isMobile ? 2048 : 2**13,
             this.renderer.capabilities.maxTextureSize
         );
         regions.setupLighting(false, shadowMapSize); // true = show shadow camera helpers
@@ -185,11 +179,9 @@ class EntranceScene extends BasicScene {
     }
 
     buildElement() {
-        console.log('Building element');
         this.playerControls.connect(this, true);
 
         this.onclick = (e) => {
-            console.log("Clicking")
             let bbox = this.getBoundingClientRect();
             const [i, k] = this.regions.clickKeyboard(bbox.x + bbox.width/2, bbox.y + bbox.height/2, this.camera);
             if (i && k) {

@@ -201,6 +201,7 @@ class CubeRegions extends Asset {
             light.shadow.radius = 2;
             light.intensity *= 0.01;
 
+
             if (light.isDirectionalLight) {
                 // Asset clones the glTF scene, and cloning a light gives it a
                 // detached copy of its target, which then sits at the world origin.
@@ -309,7 +310,7 @@ class CubeRegions extends Asset {
 
 
     static get url() {
-        return import.meta.resolve("../../assets/Entrance/wss-m.glb")
+        return import.meta.resolve("../../assets/Entrance/wss-n.glb")
     }
 }
 

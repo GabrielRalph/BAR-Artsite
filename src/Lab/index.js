@@ -19,7 +19,6 @@ import { updateInfo } from "../Database/user.js";
 
 
 
-
 class LabGameScene extends BasicScene {
 
     lastT = null;
@@ -199,7 +198,6 @@ class LabGameScene extends BasicScene {
         const i0 = intersects[0] ?? null;
         let intersected = i0?.object ?? null;
         let hitDistance = i0?.distance ?? null;
-        console.log("intersected:", intersected ? intersected.name : null, "hitDistance:", hitDistance);
         if (hitDistance < this.maxSelectDistance) {
 
             while (intersected && !intersected.isSelectable) {
@@ -442,13 +440,9 @@ class LabGameScene extends BasicScene {
             const velocity = C_pos.clone().sub(CG_pos).setY(0).normalize().multiplyScalar(outSpeed);
             velocity.y = upSpeed;
 
-            console.log("Initial velocity for crab", i, velocity);
-
             body.drop(null, velocity);
 
         });
-
-        // console.log("Dropped crabs:", crabs, this.bodies);
 
     }
 
