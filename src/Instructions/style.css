@@ -1,0 +1,48 @@
+/* Full-screen overlay holding the guide (added by instructions.js). */
+.instructions-popup {
+    position: fixed;
+    inset: 0;
+    z-index: 10001; /* above the crosshair, below the loading screen */
+    display: flex;
+    background: rgba(255, 255, 255, 0.363);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 1;
+    transition: opacity 0.6s ease-in-out; /* keep in step with FADE_MS in instructions.js */
+    cursor: pointer;
+    text-align: center;
+}
+.instructions-popup.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.instructions .bg-img {
+    mask-position: center;
+    mask-size: contain;
+    mask-repeat: no-repeat;
+    background-color: currentColor;
+    width: 100%;
+    /* take the height the text leaves, rather than 100% (which would overflow) */
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+.instructions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+    box-sizing: border-box;
+    padding: 5vmin;
+    color: rgb(0, 38, 255);
+    font-size: min(min(2em, 3vw), 2.5vh);
+}
+
+.instructions.computer .bg-img {
+    mask-image: url(../../assets/control-guide-computer.svg);
+}
+.instructions.phone .bg-img {
+    mask-image: url(../../assets/control-guide-mobile.svg);
+}
+

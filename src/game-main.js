@@ -191,12 +191,21 @@ class GameMain extends HTMLElement {
         try {
             const create = await loading;
             const element = create();
+            const cameFrom = this.#zone;
             element.addEventListener(ZONES[name].next, () => {
                 const nextZone = ORDER[ORDER.indexOf(name) + 1];
                 if (this.#current === element && nextZone) this.goTo(nextZone);
             }, { once: true });
 
             this.#setZone(name, element, push);
+            // Controls guide, only when walking in from the Lounge (not on a
+            // direct #entrance load or coming back from the Lab).
+            if (name === "entrance" 
+                && cameFrom === "lounge"
+            ) {
+                const { showInstructions } = await import("./Instructions/instructions.js");
+                showInstructions(element);
+            }
             await ZONES[name].ready(element);
         } catch (e) {
             console.error(e);
