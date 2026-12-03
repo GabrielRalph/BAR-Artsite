@@ -100,6 +100,9 @@ class CubeRegions extends Asset {
             } else if (child.isMesh && child.material.name == "Ladder") {
                 this.ladders.push(child)
                 child.visible = false;
+            
+            } else if (child.isMesh && child.material.name == "CollisionOnly") {
+                child.visible = false;
 
             } else if (name.endsWith("GravityRegion")) {
                 const dir = name.split("_")[0].toUpperCase();
