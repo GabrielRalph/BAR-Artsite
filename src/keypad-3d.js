@@ -153,7 +153,6 @@ class Keypad3D {
 
 
     #buildKey(key) {
-        console.log(this.DEFAULT_FONT_SIZE, this.KEY_VALUE_MAP)
         let keyName = key.name.replace("Key_", "");
         let keyValue = this.KEY_VALUE_MAP[keyName] ?? keyName.toUpperCase();
 

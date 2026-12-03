@@ -37,6 +37,7 @@ const ZONES = {
             await LoungeSceneGame.load();
             // explicit tag name: the build minifies class names, so it can't be derived from LoungeSceneGame.name
             SvgPlus.defineHTMLElement(LoungeSceneGame, "lounge-scene-game");
+            console.log("Loaded Lounge")
             return () => document.createElement("lounge-scene-game");
         },
         ready: () => {},
@@ -48,6 +49,7 @@ const ZONES = {
             const { EntranceScene } = await import("./Entrance/index.js");
             await EntranceScene.load();
             if (!customElements.get("entrance-scene")) customElements.define("entrance-scene", EntranceScene);
+            console.log("Loaded Entrance")
             return () => new EntranceScene();
         },
         ready: () => wait(SCENE_SETTLE_MS),
@@ -61,6 +63,8 @@ const ZONES = {
             if (!customElements.get("lab-scene")) customElements.define("lab-scene", LabGameScene);
             // Constructed with `new` rather than document.createElement, because
             // the Lab's constructor appends children (which createElement forbids).
+            console.log("Loaded Lab")
+
             return () => new LabGameScene();
         },
         ready: () => wait(SCENE_SETTLE_MS),
