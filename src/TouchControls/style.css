@@ -45,7 +45,7 @@
 
 .touch-jump::after {
     background-color: white;
-    mask-image: url(../../assets/jump-icon.svg);
+    mask-image: url(../../assets/jump-icon-pixel.svg);
     display: inline-block;
     width: 70%;
     height: 70%;
